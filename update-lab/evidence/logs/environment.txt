@@ -1,0 +1,8 @@
+macOS 26.3.1 (25D2128)
+Architecture: arm64
+Hardware: MacBook Air, Apple M4, 10 cores, 16 GB RAM
+Node.js: v24.13.1 (used for baseline)
+Git: 2.52.0
+Python: 3.14.1 (installed; not used for implementation)
+Installed Plik r8: not_evaluated
+Native Windows E2E: not_evaluated
