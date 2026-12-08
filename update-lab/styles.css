@@ -1,0 +1,6 @@
+:root { color-scheme: light dark; font: 16px system-ui; }
+main { max-width: 640px; margin: 3rem auto; }
+progress { display: block; width: 100%; margin: 1rem 0; }
+button { min-height: 44px; margin-right: .5rem; }
+pre { overflow: auto; white-space: pre-wrap; }
+

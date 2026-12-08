@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plic.practice.task-state.v1",
+  "type": "object",
+  "required": ["taskId", "chatId", "generation", "eventSequence", "state", "canStop"],
+  "properties": {
+    "taskId": {"type": "string", "minLength": 1},
+    "chatId": {"type": "string", "minLength": 1},
+    "generation": {"type": "integer", "minimum": 1},
+    "eventSequence": {"type": "integer", "minimum": 0},
+    "state": {"enum": ["queued", "running", "stopping", "completed", "failed", "cancelled"]},
+    "canStop": {"type": "boolean"},
+    "stage": {"type": "string"},
+    "updatedAt": {"type": "string", "format": "date-time"}
+  },
+  "additionalProperties": false
+}

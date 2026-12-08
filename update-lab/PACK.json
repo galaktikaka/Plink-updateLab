@@ -1,0 +1,14 @@
+{
+  "files": {
+    "README_RU.md": "52614494627c7249a94533fa06c2615b928670a09ae40bee7e72f34796110228",
+    "contracts/task-state-v1.schema.json": "3295c76a7552c31e7d4bd1432de856a212d1fcdd00b33aaea7204be30f2da12b",
+    "index.html": "4691b94c8a61e275da4ebdccae02bec6025f8040ca8e23c05da4ef1a4a1a1ab0",
+    "styles.css": "6ff6a633a17c0340194266be45f22f57d52485d49a2a36130296aeb9f93fc6ad",
+    "test_state.cjs": "aed2b6b8ef0adfcef89190accdf7b7a01f6cfad078c6409f35c3882374eff884",
+    "update.js": "350006b5bede916e984dad4850102c115214668d2b58a6f8aa4cded0a5620b2b",
+    "windows/Run-Matrix.ps1": "e6ea08be55ab09c36f2a82e14fec2a17d6721ababa553db318200ddb62aa9b23"
+  },
+  "name": "update-lab",
+  "schema": "ru.vdro.plic.practice-codepack-v1",
+  "version": "2026-12-05"
+}
