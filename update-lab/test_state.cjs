@@ -1,8 +1,11 @@
 const assert = require("node:assert/strict");
-const Core = require("./update-core.js");
+const fs = require("node:fs");
+const path = require("node:path");
+const ROOT = fs.existsSync(path.join(__dirname, "update-core.js")) ? __dirname : path.join(__dirname, "../source");
+const Core = require(path.join(ROOT, "update-core.js"));
 const { reduce, INITIAL_STATE, ERROR_COPY, isBusy, PHASES } = Core;
-const fixtures = require("./fixtures/update-scenarios.json");
-const contract = require("./expected/state-contract.json");
+const fixtures = require(path.join(ROOT, "fixtures/update-scenarios.json"));
+const contract = require(path.join(ROOT, "expected/state-contract.json"));
 const apply = (state, type, generation, eventSequence, extra = {}) => reduce(state, { type, generation, eventSequence, ...extra });
 const start = (state, scenario = "success") => reduce(state, { type: "START", scenario });
 
@@ -89,16 +92,15 @@ invalidMetadata = apply(invalidMetadata, "CHECK_OK", invalidMetadata.generation,
 assert.equal(invalidMetadata.phase, "error", "invalid metadata must fail closed");
 assert.equal(invalidMetadata.errorCode, "UPDATE-METADATA");
 
-const fs = require("node:fs");
-const html = fs.readFileSync("index.html", "utf8");
-const ui = fs.readFileSync("update.js", "utf8");
+const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+const ui = fs.readFileSync(path.join(ROOT, "update.js"), "utf8");
 const scenarioValues = Array.from(html.matchAll(/<option value="([^"]+)"/g), (match) => match[1]);
 for (const fixture of fixtures.scenarios) assert.ok(scenarioValues.includes(fixture.scenario), `missing scenario ${fixture.scenario}`);
 for (const id of ["theme-toggle", "zoom-toggle", "scenario", "install-location", "start-button", "retry-button", "pause-toggle", "copy-details", "details-output", "progress"]) assert.ok(html.includes(`id="${id}"`), `missing UI control ${id}`);
 assert.match(html, /aria-live="polite"/);
 assert.match(html, /<details/);
-assert.match(fs.readFileSync("styles.css", "utf8"), /data-theme="dark"/);
-assert.match(fs.readFileSync("styles.css", "utf8"), /is-zoomed/);
+assert.match(fs.readFileSync(path.join(ROOT, "styles.css"), "utf8"), /data-theme="dark"/);
+assert.match(fs.readFileSync(path.join(ROOT, "styles.css"), "utf8"), /is-zoomed/);
 assert.match(ui, /document\.documentElement\.classList\.toggle\("is-zoomed"\)/);
 assert.doesNotMatch(`${html}\n${ui}`, /https?:\/\/|\bfetch\s*\(|XMLHttpRequest|innerHTML|eval\s*\(/i);
 console.log("PASS: journey, copy, progress bounds, resume, duplicate start, stale generation, integrity fail-closed, and rollback");

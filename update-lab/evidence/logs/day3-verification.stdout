@@ -1,0 +1,2 @@
+PASS: journey, copy, progress bounds, resume, duplicate start, stale generation, integrity fail-closed, and rollback
+PASS: light/dark text, buttons, completed steps, and focus colors meet contrast thresholds

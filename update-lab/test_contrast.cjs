@@ -1,6 +1,8 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const css = fs.readFileSync("styles.css", "utf8");
+const path = require("node:path");
+const ROOT = fs.existsSync(path.join(__dirname, "styles.css")) ? __dirname : path.join(__dirname, "../source");
+const css = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
 const lightBlock = css.match(/:root\s*\{([^}]+)\}/);
 const darkBlock = css.match(/:root\[data-theme="dark"\]\s*\{([^}]+)\}/);
 assert.ok(lightBlock && darkBlock, "both theme token blocks must exist");
