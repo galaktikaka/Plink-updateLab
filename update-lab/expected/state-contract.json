@@ -1,0 +1,13 @@
+{
+  "schema": "plic.update-ux.state-contract.v1",
+  "phases": ["idle", "checking", "downloading", "paused", "verifying", "installing", "rollback", "done", "error"],
+  "invariants": [
+    "Only the current generation can change state",
+    "Accepted event sequence increases monotonically",
+    "Progress stays between zero and total bytes and never moves backwards",
+    "Network retry preserves downloaded bytes",
+    "Integrity retry discards untrusted bytes",
+    "Duplicate start while busy does not create another operation",
+    "Install failure passes through rollback without changing the prior version"
+  ]
+}

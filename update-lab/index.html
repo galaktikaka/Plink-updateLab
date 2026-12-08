@@ -1,7 +1,97 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Update lab</title><link rel="stylesheet" href="styles.css"><main>
-<h1>Обновление Плика</h1><p id="message">Готово к проверке</p><progress id="progress" max="100" value="0"></progress>
-<div><button data-event="check">Проверить</button><button data-event="retry">Повторить</button></div>
-<details><summary>Технические подробности</summary><pre id="details">Нет</pre></details>
-</main><script src="update.js"></script></html>
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Обновление Плика — локальный макет</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="update-core.js" defer></script>
+  <script src="update.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к обновлению</a>
+  <header class="topbar">
+    <div class="brand" aria-label="Плик"><span class="brand-mark" aria-hidden="true">П</span><span>Плик</span></div>
+    <div class="top-actions" aria-label="Настройки отображения">
+      <button id="theme-toggle" class="quiet-button" type="button" aria-pressed="false">Тёмная тема</button>
+      <button id="zoom-toggle" class="quiet-button" type="button" aria-pressed="false">Масштаб 200%</button>
+    </div>
+  </header>
+  <main id="main" class="layout">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">Локальная демонстрация · без сети и установки</p>
+      <h1 id="page-title">Обновление Плика</h1>
+      <p class="lede">Показываем каждый этап и подсказываем, что делать при сбое.</p>
+    </section>
+    <section class="card journey-card" aria-labelledby="journey-title">
+      <div class="card-heading"><div><p class="eyebrow">Путь обновления</p><h2 id="journey-title">Статус</h2></div><span id="demo-badge" class="badge">Только mock</span></div>
+      <ol id="journey-steps" class="steps" aria-label="Этапы обновления">
+        <li data-phase="checking"><span class="step-number">1</span><span>Проверка</span></li>
+        <li data-phase="downloading"><span class="step-number">2</span><span>Загрузка</span></li>
+        <li data-phase="verifying"><span class="step-number">3</span><span>Проверка файла</span></li>
+        <li data-phase="installing"><span class="step-number">4</span><span>Установка</span></li>
+        <li data-phase="rollback"><span class="step-number">5</span><span>Откат</span></li>
+        <li data-phase="done"><span class="step-number">6</span><span>Результат</span></li>
+        <li data-phase="error"><span class="step-number">!</span><span>Требуется действие</span></li>
+      </ol>
+      <div class="status-panel" aria-live="polite" aria-atomic="true" role="status">
+        <p id="phase-label" class="phase-label">Готово к проверке</p>
+        <h3 id="message-title">Перед началом можно выбрать сценарий</h3>
+        <p id="message-body" class="message-body">Это макет: реальные файлы и установленная версия не меняются.</p>
+      </div>
+      <div class="progress-block">
+        <div class="progress-copy"><span id="progress-label">Загружено</span><span id="progress-bytes">0 из 0 байт</span></div>
+        <progress id="progress" max="1" value="0" aria-label="Прогресс загрузки" aria-valuetext="0 из 0 байт"></progress>
+      </div>
+      <p id="version-status" class="version-status">Установленная версия: текущая версия (mock), без изменений.</p>
+      <p id="action-hint" class="action-hint">Выберите сценарий и запустите демонстрацию.</p>
+      <div class="controls">
+        <div class="scenario-field">
+          <label for="scenario">Сценарий демонстрации</label>
+          <select id="scenario">
+            <option value="success">Успешное обновление</option>
+            <option value="no-update">Обновлений нет</option>
+            <option value="network-tls">Сбой сети / TLS</option>
+            <option value="interrupted">Прерванная загрузка и retry</option>
+            <option value="integrity">Неверная целостность (SHA)</option>
+            <option value="disk">Недостаточно места</option>
+            <option value="onedrive">Папка синхронизируется с OneDrive</option>
+            <option value="permission">Нет права на запись</option>
+            <option value="app-running">Плик ещё запущен</option>
+            <option value="unsupported">Сборка не подходит системе</option>
+            <option value="install-failure">Ошибка установки и rollback</option>
+            <option value="older-version">Обновление старой версии</option>
+            <option value="other-disk">Продолжить на другом диске</option>
+            <option value="stale">Поздний ответ старого запуска</option>
+          </select>
+        </div>
+        <div class="scenario-field location-field">
+          <label for="install-location">Место установки (mock)</label>
+          <select id="install-location">
+            <option value="local">Локальная папка</option>
+            <option value="another-disk">Другой диск</option>
+            <option value="onedrive">Папка OneDrive</option>
+          </select>
+        </div>
+        <button id="pause-toggle" class="secondary-button" type="button" hidden>Приостановить загрузку</button>
+        <button id="start-button" class="primary-button" type="button">Запустить проверку</button>
+        <button id="retry-button" class="secondary-button" type="button" hidden>Повторить попытку</button>
+      </div>
+    </section>
+    <section class="card details-card" aria-labelledby="details-heading">
+      <details id="developer-details">
+        <summary id="details-heading">Технические подробности для разработчика</summary>
+        <div class="details-content">
+          <p>Здесь собраны код, этап, счётчик операции и безопасные диагностические данные. Содержимое макета не отправляется в сеть.</p>
+          <pre id="details-output"><code>{}</code></pre>
+          <button id="copy-details" class="secondary-button" type="button">Скопировать детали</button>
+          <span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>
+        </div>
+      </details>
+    </section>
+    <p class="footnote">Демонстрация не запускает updater, не обращается к серверу и не меняет файлы Плика.</p>
+  </main>
+</body>
+</html>
 

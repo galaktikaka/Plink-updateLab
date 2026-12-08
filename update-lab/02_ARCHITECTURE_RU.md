@@ -13,7 +13,7 @@
 `eventSequence`. Reducer принимает только события текущего поколения и
 увеличивает sequence при принятом событии. События старого запуска и
 недопустимые переходы игнорируются. Во время `checking`, `downloading`,
-`verifying`, `installing` и `rollback` запуск/повтор заблокирован.
+`paused`, `verifying`, `installing` и `rollback` запуск/повтор заблокирован.
 
 Retry очищает терминальную ошибку, создаёт новое поколение и начинает проверку.
 Mock-сессия сохраняет уже полученные байты для resumable download. После
@@ -23,7 +23,7 @@ Mock-сессия сохраняет уже полученные байты дл
 
 ## Контракт наблюдаемого состояния
 
-`phase`, `generation`, `eventSequence`, `receivedBytes`, `totalBytes`,
+`phase` (`idle`, `checking`, `downloading`, `paused`, `verifying`, `installing`, `rollback`, `done`, `error`), `generation`, `eventSequence`, `receivedBytes`, `totalBytes`,
 `errorCode`, `details`, `installedVersion`, `targetVersion`, `outcome`.
 Обновлённое состояние отображается через text nodes и `aria-live`; непроверенный
 контент не вставляется в DOM как HTML. Технический объект показывается в
@@ -35,8 +35,10 @@ Mock-сессия сохраняет уже полученные байты дл
 |---|---|---|---|---|
 | `CHECK_STARTED` / `CHECK_RESULT` | Проверка наличия и совместимости обновления | Адаптер результата checker → событие UI | Смешение transport-ошибки с HTTP-статусом | Моки TLS EOF, VPN/proxy и unsupported build; сверить пользовательский код и details |
 | `DOWNLOAD_PROGRESS` | Поток байтов и resumable download | Нормализация байтов/идентификатора операции | Повторная загрузка или неверный progress | Прервать на произвольном byte offset, повторить и проверить единственную активную операцию |
+| `PAUSE` / `RESUME` | Управление текущей загрузкой | Команды паузы и продолжения → phase events | Потеря offset или запуск второй операции | Приостановить на произвольном offset и проверить тот же byte counter после продолжения |
 | `VERIFY_RESULT` | Проверка целостности пакета | Сопоставление ожидаемого и фактического digest | Установка неверного пакета | Wrong SHA должен завершиться fail-closed; установленная версия неизменна |
 | `INSTALL_FAILED` / `ROLLBACK_RESULT` | Атомарный install/rollback | Платформенный результат → `rollback`/terminal event | Ложное обещание сохранности версии | На нативной ОС сравнить inventory до/после; показать rollback без изменения версии при mock-only прогоне |
+| `SYNCED_DIR` / `INSTALL_LOCATION` | Безопасное расположение обновления | Сигнал синхронизируемой папки и выбранный диск | Конфликт с OneDrive или нехватка места | Синтетически выбрать OneDrive, затем другой диск; не передавать абсолютный путь в diagnostics |
 | `RETRY` / late event | Идентичность операции и порядок событий | Generation/sequence adapter | Duplicate click или stale response | Двойной клик и поздний ответ старого поколения не меняют актуальное состояние |
 
 Точные продуктовые имена API не выданы; capability mapping требует решения на

@@ -1,0 +1,30 @@
+{
+  "schema": "plic.update-ux.scenarios.v1",
+  "requiredErrorCodes": [
+    "UPDATE-NETWORK",
+    "UPDATE-DISK",
+    "UPDATE-PERMISSION",
+    "UPDATE-INTEGRITY",
+    "UPDATE-APP-RUNNING",
+    "UPDATE-UNSUPPORTED-BUILD",
+    "UPDATE-INSTALL",
+    "UPDATE-METADATA",
+    "UPDATE-SYNCED-DIR"
+  ],
+  "scenarios": [
+    { "scenario": "success", "outcome": "installed", "versionChangesInMock": true },
+    { "scenario": "no-update", "outcome": "no_update", "versionChangesInMock": false },
+    { "scenario": "network-tls", "error": "UPDATE-NETWORK", "retryCanContinue": true },
+    { "scenario": "interrupted", "error": "UPDATE-NETWORK", "retryCanContinue": true, "retainsDownloadedBytes": true },
+    { "scenario": "integrity", "error": "UPDATE-INTEGRITY", "retryCanContinue": true, "retainsDownloadedBytes": false, "failClosed": true },
+    { "scenario": "disk", "error": "UPDATE-DISK", "retryCanContinue": true },
+    { "scenario": "onedrive", "error": "UPDATE-SYNCED-DIR", "retryCanContinue": true },
+    { "scenario": "permission", "error": "UPDATE-PERMISSION", "retryCanContinue": true },
+    { "scenario": "app-running", "error": "UPDATE-APP-RUNNING", "retryCanContinue": true },
+    { "scenario": "unsupported", "error": "UPDATE-UNSUPPORTED-BUILD", "retryCanContinue": false },
+    { "scenario": "install-failure", "outcome": "rolled_back", "versionChangesInMock": false },
+    { "scenario": "older-version", "outcome": "installed", "versionChangesInMock": true },
+    { "scenario": "other-disk", "outcome": "installed", "selectedLocation": "another-disk" },
+    { "scenario": "stale", "error": "UPDATE-NETWORK", "retryCanContinue": true, "oldGenerationIgnored": true }
+  ]
+}
