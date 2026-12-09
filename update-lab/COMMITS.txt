@@ -1,9 +1,12 @@
 Ветка: ekaterina/update-ux
 
+59b7a0e test: check failed-step contrast in both themes
+2ad0aaa fix: show failed update step accurately
+67ff993 docs: include review patch and commit list
 c1b8c8e review: bind resume to package identity
 c9d7e74 day 3: document accessibility and handoff
 de5e567 day 2: implement mock update journey
 7eb3b9e day 1: document update journey and baseline
 90e9534 baseline from VDRO code pack
 
-patches/final.patch — git diff от 90e9534 до c1b8c8e, пути рассчитаны от корня репозитория. Хеш коммита, добавившего этот manifest и patch-файл, виден в `git log --oneline`.
+patches/final.patch — git diff от 90e9534 до 59b7a0e, пути рассчитаны от корня репозитория.
