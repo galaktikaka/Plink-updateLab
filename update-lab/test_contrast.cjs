@@ -29,14 +29,16 @@ function verifyTheme(label, block) {
   const accent = value(block, "accent");
   const soft = value(block, "accent-soft");
   const success = value(block, "success");
+  const error = value(block, "error");
   const focus = value(block, "focus");
   assert.ok(contrast(text, surface) >= 4.5, `${label}: body text contrast`);
   assert.ok(contrast(muted, surface) >= 4.5, `${label}: secondary text contrast`);
   assert.ok(contrast(muted, soft) >= 4.5, `${label}: status panel text contrast`);
   assert.ok(contrast(surface, accent) >= 4.5, `${label}: primary button contrast`);
   assert.ok(contrast(surface, success) >= 4.5, `${label}: completed step contrast`);
+  assert.ok(contrast(surface, error) >= 4.5, `${label}: failed step contrast`);
   assert.ok(contrast(focus, surface) >= 3, `${label}: focus ring contrast`);
 }
 verifyTheme("light", lightBlock[1]);
 verifyTheme("dark", darkBlock[1]);
-console.log("PASS: light/dark text, buttons, completed steps, and focus colors meet contrast thresholds");
+console.log("PASS: light/dark text, buttons, completed and failed steps, and focus colors meet contrast thresholds");
