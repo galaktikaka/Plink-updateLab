@@ -11,10 +11,11 @@
     verifying: "Этап 3 из 5 · Проверка файла",
     installing: "Этап 4 из 5 · Установка (mock)",
     rollback: "Этап 5 из 5 · Откат (mock)",
+    rollback_error: "Откат не подтверждён",
     done: "Демонстрация завершена",
     error: "Нужна проверка"
   };
-  const STEP_ORDER = ["checking", "downloading", "verifying", "installing", "rollback", "done", "error"];
+  const STEP_ORDER = ["checking", "downloading", "verifying", "installing", "rollback", "rollback_error", "done", "error"];
   const TOTAL_BYTES = 5600000;
   const stateText = $("#details-output code");
   let state = { ...Core.INITIAL_STATE };
@@ -38,13 +39,41 @@
     return new Intl.NumberFormat("ru-RU").format(value);
   }
 
+  async function digestText(value) {
+    const bytesToHash = new TextEncoder().encode(value);
+    const digest = await window.crypto.subtle.digest("SHA-256", bytesToHash);
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function makePackageIdentity(scenario, version) {
+    const packageId = `mock-plink-${scenario}`;
+    const sha256 = await digestText(`${packageId}\u0000${version}\u0000synthetic-package-payload`);
+    return { packageId, version, sha256 };
+  }
+
   function phaseCopy() {
+    if (state.phase === "rollback_error") {
+      const copy = Core.ERROR_COPY["UPDATE-ROLLBACK"];
+      return { title: copy.title, body: copy.message, hint: copy.action };
+    }
     if (state.errorCode && (state.phase === "error" || state.phase === "rollback")) {
       const copy = Core.ERROR_COPY[state.errorCode];
       return { title: copy.title, body: copy.message, hint: copy.action };
     }
     if (state.phase === "checking") return { title: "Проверяем обновление", body: "Сверяем доступность и совместимость демонстрационной сборки.", hint: "Проверка выполняется." };
-    if (state.phase === "downloading") return { title: "Загружаем обновление", body: "Показываем полученные байты. Файл существует только в mock-сценарии.", hint: "Не закрывайте окно, если хотите увидеть ход демонстрации." };
+    if (state.phase === "downloading") {
+      const stagedFallback = state.details && state.details.stagedFromSyncedDir;
+      const identityReset = state.details && state.details.resumeResetReason === "package_identity_changed";
+      const resumed = state.details && state.details.resumed && state.receivedBytes > 0;
+      const body = identityReset
+        ? "Идентификатор пакета, версия или SHA изменились. Старые байты не используются; загрузка начинается с начала."
+        : resumed
+          ? `Манифест совпал по package ID, версии и SHA-256. Продолжаем с ${bytes(state.receivedBytes)} байт.`
+          : stagedFallback
+            ? "Выбранная папка синхронизируется с OneDrive. Для mock-пакета используется временный локальный staging-каталог; синхронизируемая папка не изменяется."
+            : "Показываем полученные байты. Файл существует только в mock-сценарии.";
+      return { title: "Загружаем обновление", body, hint: "Не закрывайте окно, если хотите увидеть ход демонстрации." };
+    }
     if (state.phase === "paused") return { title: "Загрузка приостановлена", body: "Полученные байты сохранены в mock-сессии. Продолжение возобновит загрузку с этого места.", hint: "Нажмите «Продолжить загрузку», чтобы продолжить." };
     if (state.phase === "verifying") return { title: "Проверяем целостность", body: "До успешной проверки установка не начинается.", hint: "Проверка выполняется." };
     if (state.phase === "installing") return { title: "Имитируем установку", body: "Настоящие файлы и версия Плика не меняются.", hint: "Установка выполняется только внутри демонстрации." };
@@ -63,6 +92,10 @@
       generation: state.generation,
       eventSequence: state.eventSequence,
       scenario: state.scenario,
+      packageIdentity: state.packageIdentity,
+      resumeCandidate: state.resumeCandidate,
+      downloadLocation: $("#download-location").value,
+      stagingLocation: state.details && state.details.stagingLocation,
       installLocation: $("#install-location").value,
       receivedBytes: state.receivedBytes,
       totalBytes: state.totalBytes,
@@ -99,11 +132,14 @@
     $("#progress-label").textContent = state.phase === "error" && state.errorCode === "UPDATE-NETWORK" ? "Сохранено для безопасного повтора" : "Загружено";
     $("#version-status").textContent = state.outcome === "installed"
       ? `В demo-макете версия изменилась на ${state.installedVersion}. Реальная версия Плика не менялась.`
-      : `Установленная версия: ${state.installedVersion}. Доступно в mock: ${state.outcome === "no_update" ? "обновлений нет" : state.targetVersion}.`;
+      : state.outcome === "rollback_failed"
+        ? "Состояние версии в mock не подтверждено. Реальная установка не затрагивалась."
+        : `Установленная версия: ${state.installedVersion}. Доступно в mock: ${state.outcome === "no_update" ? "обновлений нет" : state.targetVersion}.`;
     $("#start-button").disabled = Core.isBusy(state);
     $("#scenario").disabled = Core.isBusy(state);
     $("#install-location").disabled = Core.isBusy(state);
-    $("#retry-button").hidden = state.phase !== "error" || state.errorCode === "UPDATE-UNSUPPORTED-BUILD";
+    $("#download-location").disabled = Core.isBusy(state);
+    $("#retry-button").hidden = state.phase !== "error" || state.errorCode === "UPDATE-UNSUPPORTED-BUILD" || state.phase === "rollback_error";
     $("#retry-button").disabled = Core.isBusy(state);
     $("#pause-toggle").hidden = state.phase !== "downloading" && state.phase !== "paused";
     $("#pause-toggle").textContent = state.phase === "paused" ? "Продолжить загрузку" : "Приостановить загрузку";
@@ -118,7 +154,11 @@
     const firstAttempt = !attempts.has(scenario);
     if (firstAttempt && scenario === "other-disk") $("#install-location").value = "another-disk";
     if (firstAttempt && (scenario === "disk" || scenario === "permission")) $("#install-location").value = "local";
-    if (firstAttempt && scenario === "onedrive") $("#install-location").value = "onedrive";
+    if (firstAttempt && scenario === "onedrive") {
+      $("#download-location").value = "onedrive";
+      $("#install-location").value = "local";
+    }
+    if (firstAttempt && scenario === "onedrive-install") $("#install-location").value = "onedrive";
     const isOlder = scenario === "older-version";
     state = Core.reduce(state, {
       type: "START",
@@ -136,7 +176,7 @@
     const generation = state.generation;
     render();
     runMock(scenario, generation, attempt).catch((error) => {
-      emit("CHECK_FAILED", { code: "UPDATE-NETWORK", details: { reason: "mock_transport_error", message: String(error) } }, generation);
+      emit("CHECK_FAILED", { code: "UPDATE-METADATA", details: { reason: "mock_metadata_or_digest_error", message: String(error) } }, generation);
     });
   }
 
@@ -155,22 +195,29 @@
       emit("CHECK_FAILED", { code: "UPDATE-UNSUPPORTED-BUILD", details: { stage: "check", os: "mock OS", architecture: "mock architecture" } }, generation);
       return;
     }
-    if (scenario === "onedrive" && $("#install-location").value === "onedrive") {
-      emit("CHECK_FAILED", { code: "UPDATE-SYNCED-DIR", details: { stage: "check", syncFolder: true, pathIncluded: false } }, generation);
-      return;
-    }
     if (scenario === "no-update") {
       emit("CHECK_NO_UPDATE", { details: { stage: "check", updatesAvailable: false } }, generation);
       return;
     }
+    const route = Core.resolveInstallRoute({ downloadLocation: $("#download-location").value, installLocation: $("#install-location").value });
+    if (!route.allowed) {
+      emit("CHECK_FAILED", { code: route.code, details: { stage: "target_check", reason: "installed_application_in_sync_folder", safeAction: "move_with_supported_installer", pathIncluded: false } }, generation);
+      return;
+    }
+    const targetVersion = scenario === "older-version" ? "supported current build (mock)" : "next (mock)";
+    const packageIdentity = await makePackageIdentity(scenario, targetVersion);
+    const packageDetails = {
+      ...route,
+      installLocation: $("#install-location").value,
+      selectedDownloadLocation: $("#download-location").value
+    };
     if (scenario === "disk" && $("#install-location").value !== "another-disk") {
-      emit("CHECK_OK", { totalBytes: TOTAL_BYTES, targetVersion: "next (mock)" }, generation);
+      emit("CHECK_OK", { totalBytes: TOTAL_BYTES, packageIdentity, details: packageDetails }, generation);
       emit("DOWNLOAD_FAILED", { code: "UPDATE-DISK", details: { stage: "download", requiredBytes: TOTAL_BYTES, availableBytes: 1200000 } }, generation);
       return;
     }
 
-    const targetVersion = scenario === "older-version" ? "supported current build (mock)" : "next (mock)";
-    emit("CHECK_OK", { totalBytes: TOTAL_BYTES, targetVersion }, generation);
+    emit("CHECK_OK", { totalBytes: TOTAL_BYTES, packageIdentity, details: packageDetails }, generation);
     await sleep(180);
     await waitWhilePaused();
     if (scenario === "permission" && $("#install-location").value === "local") {
@@ -204,16 +251,19 @@
     emit("VERIFY_START", {}, generation);
     await sleep(220);
     if (scenario === "integrity") {
-      const expected = "a".repeat(64);
-      const actual = "b".repeat(64);
-      emit("VERIFY_RESULT", { matches: false, details: { expectedSha256: expected, actualSha256: actual, stage: "verify" } }, generation);
+      const actualSha256 = await digestText(`${packageIdentity.packageId}\u0000${targetVersion}\u0000corrupted-synthetic-payload`);
+      emit("VERIFY_RESULT", { matches: false, details: { expectedSha256: packageIdentity.sha256, actualSha256, stage: "verify" } }, generation);
       return;
     }
     emit("VERIFY_RESULT", { matches: true, details: { digest: "synthetic mock digest", verified: true } }, generation);
     await sleep(220);
-    if (scenario === "install-failure") {
+    if (scenario === "install-failure" || scenario === "rollback-failure") {
       emit("INSTALL_FAILED", { details: { stage: "install", reason: "simulated failure", installedVersionBefore: state.installedVersion } }, generation);
       await sleep(240);
+      if (scenario === "rollback-failure") {
+        emit("ROLLBACK_FAILED", { details: { stage: "rollback", reason: "simulated rollback failure", versionConfirmed: false } }, generation);
+        return;
+      }
       emit("ROLLBACK_DONE", { details: { rollback: "simulated", installedVersionChanged: false } }, generation);
       return;
     }

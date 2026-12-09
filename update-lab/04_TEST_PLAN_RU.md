@@ -4,7 +4,7 @@
 
 | Команда | Что проверяет |
 |---|---|
-| `node test_state.cjs` | Переходы, байтовые границы, retry/resume, duplicate start, late generation, fail-closed SHA, rollback, ошибки и наличие UI-контролов |
+| `node test_state.cjs` | Переходы, байтовые границы, совпадение package ID/version/SHA для resume, сброс при изменении каждого поля, duplicate start, stale generation, integrity fail-closed и оба исхода rollback |
 | `node test_contrast.cjs` | Контраст текста, кнопок, завершённых шагов и focus-ring в обеих темах |
 | `node --check update-core.js` | Синтаксис reducer |
 | `node --check update.js` | Синтаксис DOM/mock слоя |
@@ -15,12 +15,15 @@
 ## Негативные проверки
 
 - TLS EOF/VPN: отображается `UPDATE-NETWORK`, а не HTTP 400.
-- Прерванная загрузка: байтовый offset сохраняется после retry.
+- Прерванная загрузка: offset возвращается только после проверки манифеста с совпавшими package ID, версией и SHA-256.
+- Изменение package ID, версии и SHA между retry проверяется отдельно; любое отличие сбрасывает offset.
 - Wrong SHA: установка не начинается, untrusted bytes сбрасываются на повторе.
 - Двойной старт и stale generation: одновременно действует только актуальная задача.
 - Недостаток места, OneDrive, права записи, работающий процесс и неподдерживаемая
   сборка имеют разные коды и пользовательские действия.
-- Ошибка установки проходит через rollback; installed version в mock не меняется.
+- Ошибка установки проходит через rollback; при успехе версия mock остаётся прежней.
+- Ошибка rollback переходит в `rollback_error`, показывает неизвестную версию и блокирует новую попытку.
+- OneDrive как временная папка использует локальный staging fallback; OneDrive как папка приложения блокирует обновление.
 
 ## Нативная и визуальная проверка
 

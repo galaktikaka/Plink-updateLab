@@ -32,6 +32,7 @@
         <li data-phase="verifying"><span class="step-number">3</span><span>Проверка файла</span></li>
         <li data-phase="installing"><span class="step-number">4</span><span>Установка</span></li>
         <li data-phase="rollback"><span class="step-number">5</span><span>Откат</span></li>
+        <li data-phase="rollback_error"><span class="step-number">!</span><span>Откат не подтверждён</span></li>
         <li data-phase="done"><span class="step-number">6</span><span>Результат</span></li>
         <li data-phase="error"><span class="step-number">!</span><span>Требуется действие</span></li>
       </ol>
@@ -56,18 +57,27 @@
             <option value="interrupted">Прерванная загрузка и retry</option>
             <option value="integrity">Неверная целостность (SHA)</option>
             <option value="disk">Недостаточно места</option>
-            <option value="onedrive">Папка синхронизируется с OneDrive</option>
+            <option value="onedrive">OneDrive: локальная staging-копия</option>
+            <option value="onedrive-install">Установленная папка в OneDrive</option>
             <option value="permission">Нет права на запись</option>
             <option value="app-running">Плик ещё запущен</option>
             <option value="unsupported">Сборка не подходит системе</option>
-            <option value="install-failure">Ошибка установки и rollback</option>
+            <option value="install-failure">Ошибка установки и успешный rollback</option>
+            <option value="rollback-failure">Ошибка установки и ошибка rollback</option>
             <option value="older-version">Обновление старой версии</option>
             <option value="other-disk">Продолжить на другом диске</option>
             <option value="stale">Поздний ответ старого запуска</option>
           </select>
         </div>
         <div class="scenario-field location-field">
-          <label for="install-location">Место установки (mock)</label>
+          <label for="download-location">Каталог временного пакета (mock)</label>
+          <select id="download-location">
+            <option value="local">Локальный staging-каталог</option>
+            <option value="onedrive">Папка OneDrive — применить безопасный fallback</option>
+          </select>
+        </div>
+        <div class="scenario-field location-field">
+          <label for="install-location">Папка установленного приложения (mock)</label>
           <select id="install-location">
             <option value="local">Локальная папка</option>
             <option value="another-disk">Другой диск</option>
@@ -78,6 +88,7 @@
         <button id="start-button" class="primary-button" type="button">Запустить проверку</button>
         <button id="retry-button" class="secondary-button" type="button" hidden>Повторить попытку</button>
       </div>
+      <p id="route-note" class="footnote">Безопасный маршрут: пакет сначала сохраняется во временный локальный каталог, затем проверяется. Установку прямо в синхронизируемую папку OneDrive макет останавливает; используйте поддерживаемое перемещение приложения в локальное место.</p>
     </section>
     <section class="card details-card" aria-labelledby="details-heading">
       <details id="developer-details">
