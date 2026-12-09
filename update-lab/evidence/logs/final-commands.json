@@ -1,0 +1,22 @@
+[
+  {
+    "command": "node test_state.cjs",
+    "cwd": "update-lab",
+    "exit_code": 0
+  },
+  {
+    "command": "node test_contrast.cjs",
+    "cwd": "update-lab",
+    "exit_code": 0
+  },
+  {
+    "command": "node --check update-core.js",
+    "cwd": "update-lab",
+    "exit_code": 0
+  },
+  {
+    "command": "node --check update.js",
+    "cwd": "update-lab",
+    "exit_code": 0
+  }
+]

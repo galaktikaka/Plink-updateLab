@@ -1,5 +1,6 @@
 Ветка: ekaterina/update-ux
 
+4a0a3fd docs: refresh screenshot handoff manifest
 0e7f5e7 docs: add redacted browser review screenshots
 401155f docs: refresh final patch and commit manifest
 59b7a0e test: check failed-step contrast in both themes
@@ -11,4 +12,8 @@ de5e567 day 2: implement mock update journey
 7eb3b9e day 1: document update journey and baseline
 90e9534 baseline from VDRO code pack
 
-patches/final.patch — git diff --binary от 90e9534 до 0e7f5e7, пути рассчитаны от корня репозитория.
+Baseline: 90e9534
+Patch исключает patches/, evidence/, COMMITS.txt и исходный PACK.json.
+Пересборка: python3 tools/build_handoff.py --prepare
+После коммита: python3 tools/build_handoff.py --zip
+Полная история и точный финальный commit записываются при сборке ZIP.

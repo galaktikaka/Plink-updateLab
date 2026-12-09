@@ -51,6 +51,9 @@ junction, закрыть Плик, проверить подпись и SHA до
 
 ## Таблица интеграции
 
+Точные продуктовые имена API не выданы; capability mapping требует решения на
+технической сессии, продуктовые модули не угадываются.
+
 | Событие лаборатории | Capability-граница Плика | Нужный адаптер | Риск | Проверка после переноса |
 |---|---|---|---|---|
 | `CHECK_STARTED` / `CHECK_RESULT` | Проверка наличия и совместимости обновления | Адаптер результата checker → событие UI | Смешение transport-ошибки с HTTP-статусом | Моки TLS EOF, VPN/proxy и unsupported build; сверить пользовательский код и details |
@@ -61,6 +64,3 @@ junction, закрыть Плик, проверить подпись и SHA до
 | `INSTALL_FAILED` / `ROLLBACK_FAILED` | Атомарный install/rollback | Результат платформы → `rollback`, `done` или `rollback_error` | Ложное сообщение, что версия восстановлена | Смоделировать оба исхода; при rollback failure блокировать retry и показать версию как неизвестную |
 | `SYNCED_DIR` / `INSTALL_LOCATION` | Безопасное расположение обновления | Канонизация пути, локальный staging и target installer | Sync conflict, partial copy или обновление в OneDrive | OneDrive staging перенаправить локально; OneDrive install target завершить fail-closed; не логировать абсолютный путь |
 | `RETRY` / late event | Идентичность операции и порядок событий | Generation/sequence adapter | Duplicate click или stale response | Двойной клик и поздний ответ старого поколения не меняют актуальное состояние |
-
-Точные продуктовые имена API не выданы; capability mapping требует решения на
-технической сессии, продуктовые модули не угадываются.

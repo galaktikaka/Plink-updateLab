@@ -4,8 +4,9 @@ const path = require("node:path");
 const ROOT = fs.existsSync(path.join(__dirname, "update-core.js")) ? __dirname : path.join(__dirname, "../source");
 const Core = require(path.join(ROOT, "update-core.js"));
 const { reduce, INITIAL_STATE, ERROR_COPY, isBusy, PHASES } = Core;
-const fixtures = require(path.join(ROOT, "fixtures/update-scenarios.json"));
-const contract = require(path.join(ROOT, "expected/state-contract.json"));
+const DATA_ROOT = ROOT === __dirname ? ROOT : path.join(__dirname, "..");
+const fixtures = require(path.join(DATA_ROOT, "fixtures/update-scenarios.json"));
+const contract = require(path.join(DATA_ROOT, "expected/state-contract.json"));
 const apply = (state, type, generation, eventSequence, extra = {}) => reduce(state, { type, generation, eventSequence, ...extra });
 const start = (state, scenario = "success") => reduce(state, { type: "START", scenario });
 const identity = (packageId = "package-one", version = "2.0.0", shaChar = "a") => ({ packageId, version, sha256: shaChar.repeat(64) });
@@ -125,6 +126,26 @@ assert.equal(rollbackFailed.outcome, "rollback_failed");
 assert.equal(rollbackFailed.installedVersion, "unknown (mock)");
 assert.equal(isBusy(rollbackFailed), true, "do not start another update while rollback state is unknown");
 assert.equal(start(rollbackFailed).resumeCandidate, null, "rollback failure must not retain resume bytes");
+
+// Terminal failures must reject a new update, not merely report a busy flag.
+assert.equal(start(rollbackFailed), rollbackFailed);
+const noUpdate = start({ ...INITIAL_STATE });
+assert.equal(apply(noUpdate, "CHECK_NO_UPDATE", noUpdate.generation, 1).outcome, "no_update");
+for (const code of ["UPDATE-NETWORK", "UPDATE-APP-RUNNING", "UPDATE-UNSUPPORTED-BUILD", "UPDATE-SYNCED-DIR"]) {
+  const checking = start({ ...INITIAL_STATE });
+  const failed = apply(checking, "CHECK_FAILED", checking.generation, 1, { code });
+  assert.equal(failed.errorCode, code);
+  assert.equal(failed.errorAtPhase, "checking");
+  assert.equal(failed.installedVersion, INITIAL_STATE.installedVersion);
+}
+for (const code of ["UPDATE-DISK", "UPDATE-PERMISSION"]) {
+  let downloading = start({ ...INITIAL_STATE });
+  downloading = apply(downloading, "CHECK_OK", downloading.generation, 1, { totalBytes: 73, packageIdentity: identity("other-package", "7.3") });
+  const failed = apply(downloading, "DOWNLOAD_FAILED", downloading.generation, 2, { code });
+  assert.equal(failed.errorCode, code);
+  assert.equal(failed.errorAtPhase, "downloading");
+  assert.equal(failed.resumeCandidate, null);
+}
 
 const invalid = apply(start({ ...INITIAL_STATE }), "INSTALL_OK", 1, 1);
 assert.equal(invalid.phase, "checking", "out-of-order event must not skip stages");

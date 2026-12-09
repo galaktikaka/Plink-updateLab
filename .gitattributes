@@ -1,0 +1,2 @@
+# Unified diffs contain blank context lines prefixed with a space.
+update-lab/patches/*.patch -whitespace
