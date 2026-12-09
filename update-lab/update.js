@@ -111,10 +111,13 @@
   function renderSteps() {
     const activePhase = state.phase === "paused" ? "downloading" : state.phase;
     const activeIndex = STEP_ORDER.indexOf(activePhase);
+    const failedIndex = state.phase === "error" ? STEP_ORDER.indexOf(state.errorAtPhase) : -1;
     document.querySelectorAll("#journey-steps li").forEach((item) => {
       const index = STEP_ORDER.indexOf(item.dataset.phase);
+      const failed = state.phase === "error" && item.dataset.phase === state.errorAtPhase;
       item.classList.toggle("is-current", item.dataset.phase === activePhase);
-      item.classList.toggle("is-complete", index >= 0 && activeIndex >= 0 && index < activeIndex);
+      item.classList.toggle("is-complete", index >= 0 && (failedIndex >= 0 ? index < failedIndex : activeIndex >= 0 && index < activeIndex));
+      item.classList.toggle("is-error", failed);
       if (item.dataset.phase === activePhase) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
     });

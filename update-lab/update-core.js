@@ -21,7 +21,7 @@
   });
   const INITIAL_STATE = Object.freeze({
     phase: "idle", generation: 0, eventSequence: 0, receivedBytes: 0, totalBytes: 0,
-    errorCode: null, details: null, installedVersion: "current (mock)",
+    errorCode: null, errorAtPhase: null, details: null, installedVersion: "current (mock)",
     targetVersion: "not checked", outcome: null, scenario: "success",
     packageIdentity: null, resumeCandidate: null
   });
@@ -59,7 +59,7 @@
       state.receivedBytes > 0 && validPackageIdentity(state.packageIdentity)
       ? { packageIdentity: state.packageIdentity, receivedBytes: state.receivedBytes, totalBytes: state.totalBytes }
       : null;
-    return withEvent(state, event, { phase: "error", errorCode: safeCode, details: details || {}, outcome: "not_installed", resumeCandidate });
+    return withEvent(state, event, { phase: "error", errorCode: safeCode, errorAtPhase: state.phase, details: details || {}, outcome: "not_installed", resumeCandidate });
   }
 
   function reduce(state, event) {

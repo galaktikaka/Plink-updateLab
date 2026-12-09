@@ -54,6 +54,7 @@ interrupted = apply(interrupted, "CHECK_OK", interruptedGeneration, 1, { totalBy
 interrupted = apply(interrupted, "DOWNLOAD_PROGRESS", interruptedGeneration, 2, { receivedBytes: 4000 });
 interrupted = apply(interrupted, "DOWNLOAD_FAILED", interruptedGeneration, 3, { code: "UPDATE-NETWORK" });
 assert.equal(interrupted.phase, "error");
+assert.equal(interrupted.errorAtPhase, "downloading", "the failed journey step must be recorded for the UI");
 assert.equal(interrupted.receivedBytes, 4000);
 const duplicateStart = start(interrupted);
 assert.equal(duplicateStart.generation, interruptedGeneration + 1);
@@ -84,6 +85,7 @@ integrity = apply(integrity, "DOWNLOAD_PROGRESS", integrity.generation, 2, { rec
 integrity = apply(integrity, "VERIFY_START", integrity.generation, 3);
 integrity = apply(integrity, "VERIFY_RESULT", integrity.generation, 4, { matches: false, details: { expectedSha256: "x", actualSha256: "y" } });
 assert.equal(integrity.errorCode, "UPDATE-INTEGRITY");
+assert.equal(integrity.errorAtPhase, "verifying", "an integrity error must point to file verification");
 const freshIntegrityAttempt = start(integrity);
 assert.equal(freshIntegrityAttempt.receivedBytes, 0, "integrity failure must not resume untrusted bytes");
 
@@ -130,6 +132,7 @@ let invalidMetadata = start({ ...INITIAL_STATE });
 invalidMetadata = apply(invalidMetadata, "CHECK_OK", invalidMetadata.generation, 1, { totalBytes: 0, packageIdentity: identity("bad-size", "2.0.0") });
 assert.equal(invalidMetadata.phase, "error", "invalid metadata must fail closed");
 assert.equal(invalidMetadata.errorCode, "UPDATE-METADATA");
+assert.equal(invalidMetadata.errorAtPhase, "checking", "metadata errors must point to the check step");
 let invalidIdentity = start({ ...INITIAL_STATE });
 invalidIdentity = apply(invalidIdentity, "CHECK_OK", invalidIdentity.generation, 1, { totalBytes: 20, packageIdentity: { packageId: "missing-sha", version: "2.0.0" } });
 assert.equal(invalidIdentity.phase, "error");
@@ -144,6 +147,7 @@ assert.match(html, /aria-live="polite"/);
 assert.match(html, /<details/);
 assert.match(fs.readFileSync(path.join(ROOT, "styles.css"), "utf8"), /data-theme="dark"/);
 assert.match(fs.readFileSync(path.join(ROOT, "styles.css"), "utf8"), /is-zoomed/);
+assert.match(fs.readFileSync(path.join(ROOT, "styles.css"), "utf8"), /\.steps li\.is-error \.step-number/);
 assert.match(ui, /document\.documentElement\.classList\.toggle\("is-zoomed"\)/);
 assert.doesNotMatch(`${html}\n${ui}`, /https?:\/\/|\bfetch\s*\(|XMLHttpRequest|innerHTML|eval\s*\(/i);
 console.log("PASS: journey, identity-bound resume, package/version/SHA mismatch reset, OneDrive local-staging/refusal policy, duplicate start, stale generation, integrity fail-closed, rollback success/failure");
